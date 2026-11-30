@@ -143,3 +143,14 @@ small,.preview-line small{line-height:1.4}
   .venue-card p{font-size:12px;min-height:4.8em}
 }
 @media(max-width:420px){.venue-grid{grid-template-columns:1fr}}
+
+
+/* V04: application guidance section */
+.apply-guide{background:#fff}
+.apply-guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.apply-guide-card{min-width:0;background:#f3f4f6;padding:28px;border-radius:8px;display:flex;flex-direction:column;gap:9px}
+.apply-guide-card>span{font-size:12px;font-weight:800;color:var(--accent)}
+.apply-guide-card h3{font-size:20px;line-height:1.35}
+.apply-guide-card p{font-size:14px;color:var(--muted);line-height:1.6}
+.apply-guide-note{margin-top:18px;padding:18px 22px;background:#f3f4f6;color:var(--muted);font-size:14px;line-height:1.6;border-radius:8px}
+@media(max-width:700px){.apply-guide-grid{grid-template-columns:1fr;gap:9px}.apply-guide-card{padding:20px}.apply-guide-note{padding:15px}}
