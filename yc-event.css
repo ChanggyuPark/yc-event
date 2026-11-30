@@ -30,3 +30,28 @@
 .calnav button{width:40px;height:40px}
 .mini-nav button svg,.calnav button svg{display:block;width:16px;height:16px;pointer-events:none}
 .calnav button svg{width:18px;height:18px}
+
+
+/* 2026-11-30: improve line/list readability and address wrapping */
+.meta,.program-summary,.fee,.listrow{line-height:1.65}
+.listrow{
+  grid-template-columns:145px minmax(240px,1fr) minmax(190px,220px) 110px auto;
+  gap:20px;
+  padding:27px 0;
+  line-height:1.65;
+}
+.listrow .main-info{min-width:0}
+.listrow h3{line-height:1.55}
+.listrow .meta{margin:7px 0 0;font-size:13px;line-height:1.65;white-space:normal;overflow-wrap:anywhere}
+.listrow .region{font-size:14px;line-height:1.65;overflow-wrap:anywhere;word-break:keep-all}
+.listrow .right{gap:8px}
+@media(max-width:1000px){
+  .listrow{grid-template-columns:110px minmax(0,1fr) 110px auto;gap:14px}
+  .listrow .region{display:none}
+}
+@media(max-width:700px){
+  .listrow{row-gap:11px;padding:20px 0}
+  .listrow .main-info{line-height:1.65}
+  .listrow h3{line-height:1.5}
+  .listrow .meta{line-height:1.6}
+}
