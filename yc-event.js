@@ -90,11 +90,11 @@ const trackedUrl=(raw,forceUtm=false)=>{
     return u.href;
   }catch(e){return null}
 };const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});const now=()=>{let p=fmt.formatToParts(new Date());return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-')};const today=now();const shift=(d,n)=>{let t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};const offset=n=>shift(today,n);
-const taxonomy={solution:{ency:'ENCY',fusion:'Fusion',carveco:'Carveco',inventor:'Inventor'},industry:{machining:'부품가공',mold:'금형',wood:'목공/가구',sign:'사인/조각',design:'기계설계'},region:{seoul:'서울',gyeonggi:'경기',chungnam:'충남'},type:{regular:'정기교육',seminar:'세미나'}};
+const taxonomy={solution:{ency:'ENCY',fusion:'Fusion',carveco:'Carveco',inventor:'Inventor'},industry:{machining:'부품가공',mold:'금형',wood:'목공/가구',sign:'사인/조각',design:'기계설계'},region:{seoul:'서울',gyeonggi:'경기',chungnam:'충남',incheon:'인천',busan:'부산',daejeon:'대전',daegu:'대구',gwangju:'광주',ulsan:'울산',sejong:'세종',gangwon:'강원',chungbuk:'충북',jeonbuk:'전북',jeonnam:'전남',gyeongbuk:'경북',gyeongnam:'경남',jeju:'제주'},type:{regular:'정기교육',seminar:'세미나'}};
 const programs=[{"id":"ency-regular","title":"ENCY 정기교육","brand":"ENCY","solutions":["ency"],"industries":[],"type":"regular","description":"교육 과정, 일정 및 신청 방법은 ENCY 교육 페이지에서 확인하세요.","detailUrl":"https://www.encycadcam.co.kr/edu","applyUrl":null},{"id":"fusion-regular","title":"Fusion 교육","brand":"Fusion","solutions":["fusion"],"industries":[],"type":"regular","description":"교육 과정, 일정 및 신청 방법은 Fusion 교육 페이지에서 확인하세요.","detailUrl":"https://nextwood.co.kr/fusionclass","applyUrl":null},{"id":"carveco-regular","title":"Carveco 교육","brand":"Carveco","solutions":["carveco"],"industries":[],"type":"regular","description":"교육 과정, 일정 및 신청 방법은 Carveco 교육 페이지에서 확인하세요.","detailUrl":"https://nextwood.co.kr/artcamclass","applyUrl":null},{"id":"yc-online","title":"YC 온라인 교육","brand":"YC","solutions":[],"industries":[],"type":"online","description":"필요한 강의를 온라인에서 찾아보세요.","detailUrl":"https://ycc.liveklass.com/","applyUrl":null},{"id":"ency-online","title":"ENCY 온라인 교육","brand":"ENCY","solutions":["ency"],"industries":[],"type":"online","description":"ENCY 온라인 교육 과정과 학습 안내를 확인하세요.","detailUrl":"https://www.encycadcam.co.kr/eduonline","applyUrl":null},{"id":"yc-custom","title":"기업 맞춤교육","brand":"YC","solutions":[],"industries":[],"type":"custom","description":"기업 맞춤교육 안내 및 상담","detailUrl":"https://www.ycgroup.co.kr/education","applyUrl":null}];
 const solutionPages={ency:'https://www.encycadcam.co.kr/edu',fusion:'https://nextwood.co.kr/fusionclass',carveco:'https://nextwood.co.kr/artcamclass'};
 const knownIndustryAliases={'부품가공':'machining','금형':'mold','목공/가구':'wood','사인/조각':'sign','기계설계':'design'};
-const knownRegionAliases={'서울':'seoul','서울시':'seoul','서울특별시':'seoul','경기':'gyeonggi','경기도':'gyeonggi','충남':'chungnam','충청남도':'chungnam'};
+const knownRegionAliases={'서울':'seoul','서울시':'seoul','서울특별시':'seoul','경기':'gyeonggi','경기도':'gyeonggi','인천':'incheon','부산':'busan','대전':'daejeon','대구':'daegu','광주':'gwangju','울산':'ulsan','세종':'sejong','강원':'gangwon','충북':'chungbuk','충청북도':'chungbuk','충남':'chungnam','충청남도':'chungnam','전북':'jeonbuk','전라북도':'jeonbuk','전남':'jeonnam','전라남도':'jeonnam','경북':'gyeongbuk','경상북도':'gyeongbuk','경남':'gyeongnam','경상남도':'gyeongnam','제주':'jeju'};
 const normalizeText=value=>String(value??'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
 const slugify=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9가-힣]+/g,'-').replace(/^-+|-+$/g,'').slice(0,64)||'education';
 function ensureTaxonomy(group,label){
@@ -133,6 +133,8 @@ function parseEventDescription(description){
       const label=normalizeText(cleanLine.slice(0,colon));
       activeField=aliases[label]||null;
       if(activeField)result[activeField]=cleanLine.slice(colon+1).trim();
+    }else if(aliases[normalizeText(cleanLine)]){
+      activeField=aliases[normalizeText(cleanLine)];
     }else if(activeField==='description'){
       result.description=(result.description?'\n':'')+cleanLine;
     }else if(activeField==='applyUrl'&&!result.applyUrl){
@@ -196,6 +198,11 @@ function getRegionKey(value){
   const alias=knownRegionAliases[norm]||Object.entries(knownRegionAliases).find(([name])=>norm.includes(normalizeText(name)))?.[1];
   return alias||ensureTaxonomy('region',raw);
 }
+function inferRegionFromLocation(value){
+  const norm=normalizeText(value);
+  if(!norm)return null;
+  return Object.entries(knownRegionAliases).find(([name])=>norm.includes(normalizeText(name)))?.[1]||null;
+}
 function getTypeKey(value){
   const raw=String(value??'정기교육').trim();
   const norm=normalizeText(raw);
@@ -249,7 +256,7 @@ function calendarEventToSession(event,index,programMap){
   if(type==='online'||type==='custom')return null;
   const solutionKeys=[...new Set([...getSolutionKeys(meta.solution),...inferKnownSolutionKeys([meta.brand,event.summary,event.description].join(' '))])];
   const industryKeys=getIndustryKeys(meta.industry);
-  const regionKey=getRegionKey(meta.region)||getRegionKey(event.location)||getRegionKey(event.summary);
+  const regionKey=getRegionKey(meta.region)||inferRegionFromLocation(event.location)||inferRegionFromLocation(event.summary);
   const title=String(event.summary||'교육 일정').trim();
   const solutionLabel=solutionKeys.map(key=>taxonomy.solution[key]||key).join(' / ');
   const brand=solutionLabel||String(meta.brand||'').trim()||'YC';
@@ -278,7 +285,7 @@ function calendarEventToSession(event,index,programMap){
 function mergeAdjacentSessions(sessions){
   const sorted=[...sessions].sort((a,b)=>a.startDate.localeCompare(b.startDate)||a.endDate.localeCompare(b.endDate));
   const merged=[];
-  const signature=s=>[s.programId,s.venue||'',s.applyUrl||'',s.fee||'',s.level||'',s.override||'',s.description||''].join('|');
+  const signature=s=>[s.programId,s.venue||'',s.applyUrl||'',s.detailUrl||'',s.fee||'',s.level||'',s.override||'',s.description||''].join('|');
   for(const session of sorted){
     const last=merged[merged.length-1];
     if(last&&signature(last)===signature(session)&&session.startDate<=datePlus(last.endDate,1)){
