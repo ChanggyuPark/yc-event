@@ -8,7 +8,7 @@
   const TARGET_PATH='/event';
   const TARGET_PAGE_ID='page2768855';
   const ROOT_ID='yc-event-education-root';
-  const CSS_URL='https://changgyupark.github.io/yc-event/yc-event.css?v=20261130-03';
+  const CSS_URL='https://changgyupark.github.io/yc-event/yc-event.css?v=20261130-04';
   const CALENDAR_ID='8c95ebc71dd122c5584b1ed8f8d4dbaa40b0fdf89120da73b5070096de72430a@group.calendar.google.com';
   const CALENDAR_API_KEY='AIzaSyBA2Mc3O8VvGy9An6N0lAlVJVXyVZx1saE';
   const CALENDAR_TIME_ZONE='Asia/Seoul';
@@ -90,7 +90,7 @@ const trackedUrl=(raw,forceUtm=false)=>{
     return u.href;
   }catch(e){return null}
 };const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});const now=()=>{let p=fmt.formatToParts(new Date());return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-')};const today=now();const shift=(d,n)=>{let t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};const offset=n=>shift(today,n);
-const taxonomy={solution:{ency:'ENCY CAM',fusion:'Fusion',carveco:'Carveco',inventor:'Inventor'},industry:{machining:'부품가공',mold:'금형',wood:'목공/가구',sign:'사인/조각',design:'기계설계'},region:{seoul:'서울',gyeonggi:'경기',chungnam:'충남',incheon:'인천',busan:'부산',daejeon:'대전',daegu:'대구',gwangju:'광주',ulsan:'울산',sejong:'세종',gangwon:'강원',chungbuk:'충북',jeonbuk:'전북',jeonnam:'전남',gyeongbuk:'경북',gyeongnam:'경남',jeju:'제주'},type:{regular:'정기교육',seminar:'세미나'}};
+const taxonomy={solution:{ency:'ENCY CAM',fusion:'Fusion',carveco:'Carveco',inventor:'Inventor'},industry:{machining:'부품가공',mold:'금형',wood:'목공/가구',sign:'사인/조각',design:'기계설계'},region:{seoul:'서울',gyeonggi:'경기',chungnam:'충남',incheon:'인천',busan:'부산',daejeon:'대전',daegu:'대구',gwangju:'광주',ulsan:'울산',sejong:'세종',gangwon:'강원',chungbuk:'충북',jeonbuk:'전북',jeonnam:'전남',gyeongbuk:'경북',gyeongnam:'경남',jeju:'제주'},type:{regular:'정기교육',seminar:'세미나',webinar:'웨비나',event:'행사'}};
 const programs=[{"id":"ency-regular","title":"ENCY 정기교육","brand":"ENCY","solutions":["ency"],"industries":[],"type":"regular","description":"교육 과정, 일정 및 신청 방법은 ENCY 교육 페이지에서 확인하세요.","detailUrl":"https://www.encycadcam.co.kr/edu","applyUrl":null},{"id":"fusion-regular","title":"Fusion 교육","brand":"Fusion","solutions":["fusion"],"industries":[],"type":"regular","description":"교육 과정, 일정 및 신청 방법은 Fusion 교육 페이지에서 확인하세요.","detailUrl":"https://nextwood.co.kr/fusionclass","applyUrl":null},{"id":"carveco-regular","title":"Carveco 교육","brand":"Carveco","solutions":["carveco"],"industries":[],"type":"regular","description":"교육 과정, 일정 및 신청 방법은 Carveco 교육 페이지에서 확인하세요.","detailUrl":"https://nextwood.co.kr/artcamclass","applyUrl":null},{"id":"yc-online","title":"YC 온라인 교육","brand":"YC","solutions":[],"industries":[],"type":"online","description":"필요한 강의를 온라인에서 찾아보세요.","detailUrl":"https://ycc.liveklass.com/","applyUrl":null},{"id":"ency-online","title":"ENCY 온라인 교육","brand":"ENCY","solutions":["ency"],"industries":[],"type":"online","description":"ENCY 온라인 교육 과정과 학습 안내를 확인하세요.","detailUrl":"https://www.encycadcam.co.kr/eduonline","applyUrl":null},{"id":"yc-custom","title":"기업 맞춤교육","brand":"YC","solutions":[],"industries":[],"type":"custom","description":"기업 맞춤교육 안내 및 상담","detailUrl":"https://www.ycgroup.co.kr/education","applyUrl":null}];
 const solutionPages={ency:'https://www.encycadcam.co.kr/edu',fusion:'https://nextwood.co.kr/fusionclass',carveco:'https://nextwood.co.kr/artcamclass'};
 const knownIndustryAliases={'부품가공':'machining','금형':'mold','목공/가구':'wood','사인/조각':'sign','기계설계':'design'};
@@ -110,37 +110,49 @@ function ensureTaxonomy(group,label){
 function splitLabels(value){
   return String(value??'').split(/[,;|]+/).map(x=>x.trim()).filter(Boolean);
 }
+function descriptionText(value){
+  let html=String(value??'');
+  html=html.replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>[\s\S]*?<\/a>/gi,'$1');
+  html=html.replace(/<br\s*\/?\s*>/gi,'\n').replace(/<\/(?:p|div|li|tr|h[1-6])\s*>/gi,'\n').replace(/<li\b[^>]*>/gi,'- ');
+  html=html.replace(/<[^>]*>/g,'').replace(/&nbsp;|&#160;/gi,' ');
+  const decoder=document.createElement('textarea');
+  decoder.innerHTML=html;
+  return decoder.value.replace(/\r/g,'').replace(/[ \t]+\n/g,'\n').trim();
+}
 function parseEventDescription(description){
   const aliases={
     '솔루션':'solution','브랜드':'brand','교육브랜드':'brand','교육주관':'brand','주관':'brand','교육기관':'brand','운영기관':'brand',
-    '산업':'industry','지역':'region','교육지역':'region','유형':'type','교육유형':'type',
-    '장소':'venue','교육장소':'venue','교육장':'venue',
-    '교육비':'fee','비용':'fee',
-    '신청':'applyUrl','신청링크':'applyUrl','신청url':'applyUrl','신청페이지':'applyUrl','신청페이지url':'applyUrl',
-    '신청폼':'applyUrl','신청폼링크':'applyUrl','접수':'applyUrl','접수링크':'applyUrl','접수페이지':'applyUrl',
-    '등록링크':'applyUrl','등록페이지':'applyUrl','교육신청':'applyUrl','신청하기':'applyUrl',
-    '상세페이지':'detailUrl','교육페이지':'detailUrl','교육안내':'detailUrl','상세안내':'detailUrl',
-    '난이도':'level','소개':'description','교육소개':'description','상태':'status','모집상태':'status'
+    '산업':'industry','지역':'region','교육지역':'region','유형':'type','교육유형':'type','일정유형':'type','일정구분':'type','행사유형':'type','행사구분':'type','카테고리':'type','분류':'type',
+    '장소':'venue','교육장소':'venue','교육장':'venue','주소':'venue',
+    '교육비':'fee','비용':'fee','참가비':'fee','참가비용':'fee','수강료':'fee',
+    '교육대상':'target','대상':'target','참가대상':'target','참여대상':'target',
+    '정원':'capacity','모집정원':'capacity','참가인원':'capacity',
+    '준비물':'requirements','준비사항':'requirements','사전준비':'requirements',
+    '문의':'contact','문의처':'contact','연락처':'contact','담당자':'contact','교육문의':'contact',
+    '신청마감':'registrationDeadline','접수마감':'registrationDeadline','모집마감':'registrationDeadline',
+    '모집시작':'registrationOpen','접수시작':'registrationOpen','신청시작':'registrationOpen',
+    '신청':'applyUrl','신청링크':'applyUrl','신청url':'applyUrl','신청페이지':'applyUrl','신청페이지url':'applyUrl','신청폼':'applyUrl','신청폼링크':'applyUrl','접수':'applyUrl','접수링크':'applyUrl','접수페이지':'applyUrl','등록링크':'applyUrl','등록페이지':'applyUrl','교육신청':'applyUrl','신청하기':'applyUrl','참가신청':'applyUrl','참가신청링크':'applyUrl','참가링크':'applyUrl',
+    '상세페이지':'detailUrl','교육페이지':'detailUrl','교육안내':'detailUrl','상세안내':'detailUrl','안내페이지':'detailUrl',
+    '난이도':'level','소개':'description','교육소개':'description','일정소개':'description','상태':'status','모집상태':'status'
   };
   const result={};
   let activeField=null;
-  for(const rawLine of String(description??'').split(/\r?\n/)){
-    const line=rawLine.trim();
-    if(!line)continue;
-    const cleanLine=line.replace(/^[-•*]\s*/,'');
-    const colon=cleanLine.search(/[:：]/);
+  for(const rawLine of descriptionText(description).split(/\r?\n/)){
+    const cleanLine=rawLine.trim().replace(/^[-•*]\s*/,'');
+    if(!cleanLine)continue;
+    const cleanLabel=cleanLine.replace(/[\[\]_*]/g,'').replace(/\u0060/g,'');
+    const colon=cleanLabel.search(/[:：]/);
     if(colon>=0){
-      const label=normalizeText(cleanLine.slice(0,colon));
+      const label=normalizeText(cleanLabel.slice(0,colon));
       activeField=aliases[label]||null;
-      if(activeField)result[activeField]=cleanLine.slice(colon+1).trim();
-    }else if(aliases[normalizeText(cleanLine)]){
-      activeField=aliases[normalizeText(cleanLine)];
+      const value=cleanLabel.slice(colon+1).trim();
+      if(activeField&&value)result[activeField]=value;
+    }else if(aliases[normalizeText(cleanLabel)]){
+      activeField=aliases[normalizeText(cleanLabel)];
     }else if(activeField==='description'){
       result.description=(result.description?'\n':'')+cleanLine;
-    }else if(activeField==='applyUrl'&&!result.applyUrl){
-      result.applyUrl=cleanLine;
-    }else if(activeField==='detailUrl'&&!result.detailUrl){
-      result.detailUrl=cleanLine;
+    }else if(activeField&&!result[activeField]){
+      result[activeField]=cleanLine;
     }
   }
   return result;
@@ -203,14 +215,16 @@ function inferRegionFromLocation(value){
   if(!norm)return null;
   return Object.entries(knownRegionAliases).find(([name])=>norm.includes(normalizeText(name)))?.[1]||null;
 }
-function getTypeKey(value){
-  const raw=String(value??'정기교육').trim();
-  const norm=normalizeText(raw);
-  if(norm.includes('세미나'))return 'seminar';
+function getTypeKey(value,title=''){
+  const raw=String(value??'').trim();
+  const norm=normalizeText(raw||title||'정기교육');
+  if(norm.includes('웨비나')||norm.includes('webinar'))return 'webinar';
+  if(norm.includes('세미나')||norm.includes('seminar'))return 'seminar';
+  if(norm.includes('행사')||norm.includes('전시')||norm.includes('expo')||norm.includes('event'))return 'event';
   if(norm.includes('온라인')||norm.includes('상시'))return 'online';
-  if(norm.includes('맞춤'))return 'custom';
-  if(norm.includes('정기')||norm==='교육')return 'regular';
-  return ensureTaxonomy('type',raw)||'regular';
+  if(norm.includes('맞춤')||norm.includes('방문교육'))return 'custom';
+  if(norm.includes('정기')||norm.includes('교육')||norm==='training')return 'regular';
+  return ensureTaxonomy('type',raw||'정기교육')||'regular';
 }
 async function fetchCalendarEvents(){
   if(!CALENDAR_API_KEY)throw new Error('Calendar API key missing');
@@ -252,7 +266,7 @@ function calendarEventToSession(event,index,programMap){
   }
   if(endDate<startDate)endDate=startDate;
   const meta=parseEventDescription(event.description);
-  const type=getTypeKey(meta.type||'정기교육');
+  const type=getTypeKey(meta.type,event.summary);
   if(type==='online'||type==='custom')return null;
   const solutionKeys=[...new Set([...getSolutionKeys(meta.solution),...inferKnownSolutionKeys([meta.brand,event.summary,event.description].join(' '))])];
   const industryKeys=getIndustryKeys(meta.industry);
@@ -264,8 +278,11 @@ function calendarEventToSession(event,index,programMap){
   const detailUrl=safeHttpUrl(meta.detailUrl)||solutionKeys.map(key=>solutionPages[key]).find(Boolean)||null;
   const description=String(meta.description||'').trim()||'교육 일정과 신청 방법은 해당 교육 안내에서 확인하세요.';
   const statusText=normalizeText(meta.status||'');
-  const override=event.status==='cancelled'?'cancelled':(/취소/.test(statusText)?'cancelled':(/마감|접수종료/.test(statusText)?'closed':(/모집예정|접수예정|신청예정/.test(statusText)?'upcoming':undefined)));
+  const override=event.status==='cancelled'?'cancelled':(/취소/.test(statusText)?'cancelled':(/마감|접수종료|모집종료/.test(statusText)?'closed':(/모집예정|접수예정|신청예정/.test(statusText)?'upcoming':undefined)));
   const applyUrl=safeHttpUrl(meta.applyUrl);
+  const parseCalendarDate=value=>{const match=String(value||'').match(/(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/);return match?match[1]+'-'+String(match[2]).padStart(2,'0')+'-'+String(match[3]).padStart(2,'0'):null;};
+  const registrationDeadline=parseCalendarDate(meta.registrationDeadline);
+  const registrationOpen=parseCalendarDate(meta.registrationOpen);
   if(!programMap.has(programId)){
     programMap.set(programId,{
       id:programId,title,brand,solutions:solutionKeys,industries:industryKeys,type,description,detailUrl,applyUrl:null
@@ -279,13 +296,14 @@ function calendarEventToSession(event,index,programMap){
     id:event.id||programId+'-'+startDate+'-'+index,
     programId,startDate,endDate,region:regionKey||null,venue:String(meta.venue||event.location||'').trim()||null,
     fee:String(meta.fee||'').trim()||null,level:String(meta.level||'').trim()||null,
-    applyUrl,detailUrl,override,description:String(meta.description||'').trim()||null
+    target:String(meta.target||'').trim()||null,capacity:String(meta.capacity||'').trim()||null,requirements:String(meta.requirements||'').trim()||null,contact:String(meta.contact||'').trim()||null,
+    registrationDeadline,registrationOpen,applyUrl,detailUrl,override,description:String(meta.description||'').trim()||null
   };
 }
 function mergeAdjacentSessions(sessions){
   const sorted=[...sessions].sort((a,b)=>a.startDate.localeCompare(b.startDate)||a.endDate.localeCompare(b.endDate));
   const merged=[];
-  const signature=s=>[s.programId,s.venue||'',s.applyUrl||'',s.detailUrl||'',s.fee||'',s.level||'',s.override||'',s.description||''].join('|');
+  const signature=s=>[s.programId,s.venue||'',s.applyUrl||'',s.detailUrl||'',s.fee||'',s.level||'',s.target||'',s.capacity||'',s.requirements||'',s.contact||'',s.registrationDeadline||'',s.registrationOpen||'',s.override||'',s.description||''].join('|');
   for(const session of sorted){
     const last=merged[merged.length-1];
     if(last&&signature(last)===signature(session)&&session.startDate<=datePlus(last.endDate,1)){
@@ -308,7 +326,7 @@ try{
 }catch(error){
   loadFailed=true;
   console.warn('[YC Education] Google Calendar load failed:',error?.message||error);
-}const el=id=>shadow.getElementById(id);const labels={solution:'솔루션',industry:'산업',region:'지역',type:'교육 유형'};let state={solution:'all',industry:'all',region:'all',type:'all'};for(const k of Object.keys(state))if(q.get(k)&&q.get(k)!=='all')state[k]=q.get(k);let mode='list';const allRows=data.sessions.map(s=>({...s,p:data.programs.find(p=>p.id===s.programId)})).filter(s=>s.p&&s.override!=='cancelled').sort((a,b)=>a.startDate.localeCompare(b.startDate));let rows=allRows.filter(s=>s.endDate>=today);let first=rows[0]?.startDate||today;let month=new Date(first.slice(0,7)+'-01T12:00:00Z');const vals=(r,k)=>k==='solution'?r.p.solutions:k==='industry'?r.p.industries:k==='region'?[r.region]:[r.p.type];const match=(r,except)=>Object.entries(state).every(([k,v])=>k===except||v==='all'||(vals(r,k)||[]).includes(v));const status=r=>r.override==='cancelled'?'cancelled':r.endDate<today?'ended':r.override==='closed'||(r.registrationDeadline&&r.registrationDeadline<today)||r.startDate<today?'closed':r.override==='upcoming'||(r.registrationOpen&&r.registrationOpen>today)?'upcoming':'open';const stLabel={open:'모집중',closed:'모집 마감',ended:'교육 종료',upcoming:'모집 예정',cancelled:'취소'};const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const dateLabel=s=>String(s||'').replaceAll('-','.');const range=r=>dateLabel(r.startDate)+(r.startDate===r.endDate?'':' – '+dateLabel(r.endDate));const region=r=>taxonomy.region[r.region]||'지역 미정';const sol=r=>(r.p.solutions||[]).map(x=>taxonomy.solution[x]||x).join(' / ');const badge=r=>`<span class="status ${status(r)}">${stLabel[status(r)]}</span>`;const detail=r=>`<button class="btn out small" data-detail="${esc(r.id)}">상세정보</button>`;const apply=r=>{const explicitApply=r.applyUrl||r.p.applyUrl;const detailLink=r.detailUrl||r.p.detailUrl;const applicationUrl=trackedUrl(explicitApply,true);const informationUrl=trackedUrl(detailLink);if(status(r)!=='open')return `<button class="btn small" disabled>${stLabel[status(r)]}</button>`;if(applicationUrl)return `<a class="btn small" href="${esc(applicationUrl)}" target="_blank" rel="noopener">신청하기 ↗</a>`;if(informationUrl)return `<a class="btn small" href="${esc(informationUrl)}" target="_blank" rel="noopener">교육 안내 ↗</a>`;return '<button class="btn small" disabled>신청 준비 중</button>';};
+}const el=id=>shadow.getElementById(id);const labels={solution:'솔루션',industry:'산업',region:'지역',type:'일정 유형'};let state={solution:'all',industry:'all',region:'all',type:'all'};for(const k of Object.keys(state))if(q.get(k)&&q.get(k)!=='all')state[k]=q.get(k);let mode='list';const allRows=data.sessions.map(s=>({...s,p:data.programs.find(p=>p.id===s.programId)})).filter(s=>s.p&&s.override!=='cancelled').sort((a,b)=>a.startDate.localeCompare(b.startDate));let rows=allRows.filter(s=>s.endDate>=today);let first=rows[0]?.startDate||today;let month=new Date(first.slice(0,7)+'-01T12:00:00Z');const vals=(r,k)=>k==='solution'?r.p.solutions:k==='industry'?r.p.industries:k==='region'?[r.region]:[r.p.type];const match=(r,except)=>Object.entries(state).every(([k,v])=>k===except||v==='all'||(vals(r,k)||[]).includes(v));const status=r=>r.override==='cancelled'?'cancelled':r.endDate<today?'ended':r.override==='closed'||(r.registrationDeadline&&r.registrationDeadline<today)||r.startDate<today?'closed':r.override==='upcoming'||(r.registrationOpen&&r.registrationOpen>today)?'upcoming':'open';const stLabel={open:'모집중',closed:'모집 마감',ended:'교육 종료',upcoming:'모집 예정',cancelled:'취소'};const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const dateLabel=s=>String(s||'').replaceAll('-','.');const range=r=>dateLabel(r.startDate)+(r.startDate===r.endDate?'':' – '+dateLabel(r.endDate));const region=r=>taxonomy.region[r.region]||'지역 미정';const sol=r=>(r.p.solutions||[]).map(x=>taxonomy.solution[x]||x).join(' / ');const badge=r=>`<span class="status ${status(r)}">${stLabel[status(r)]}</span>`;const detail=r=>`<button class="btn out small" data-detail="${esc(r.id)}">상세정보</button>`;const apply=r=>{const explicitApply=r.applyUrl||r.p.applyUrl;const detailLink=r.detailUrl||r.p.detailUrl;const applicationUrl=trackedUrl(explicitApply,true);const informationUrl=trackedUrl(detailLink);if(status(r)!=='open')return `<button class="btn small" disabled>${stLabel[status(r)]}</button>`;if(applicationUrl)return `<a class="btn small" href="${esc(applicationUrl)}" target="_blank" rel="noopener">신청하기 ↗</a>`;if(informationUrl)return `<a class="btn small" href="${esc(informationUrl)}" target="_blank" rel="noopener">교육 안내 ↗</a>`;return '<button class="btn small" disabled>신청 준비 중</button>';};
 const productStyle={ency:{color:'#008f99',wash:'#e7f7f8',image:"https://ik.imagekit.io/smartware/kofurn/kofurn-ency.png?updatedAt=1787551045787",label:'ENCY'},fusion:{color:'#e26b16',wash:'#fff2e6',image:"https://ik.imagekit.io/smartware/kofurn/kofurn-fusion.png?updatedAt=1787551045769",label:'Fusion'},carveco:{color:'#a88439',wash:'#f6f0df',image:"https://ik.imagekit.io/smartware/yc/yc-mainpage/carveco.png?updatedAt=1795406741419",label:'Carveco'},inventor:{color:'#9c6a18',wash:'#fff5e5',image:'',label:'Inventor'}};const product=r=>productStyle[r.p.solutions?.[0]]||{color:'#0000CC',wash:'#eff0ff',image:'',label:r.p.brand};const productTag=r=>`<span class="product-tag" style="--product:${product(r).color};--productwash:${product(r).wash}"><span class="product-dot"></span>${esc(r.p.brand||product(r).label)}</span>`;const courseImage=r=>{const p=product(r);return `<div class="course-image" style="--product:${p.color};--productwash:${p.wash}">${"<svg class=\"fallback-art\" viewBox=\"0 0 600 340\" aria-hidden=\"true\" preserveAspectRatio=\"xMidYMid slice\"><defs><pattern id=\"grid\" width=\"30\" height=\"30\" patternUnits=\"userSpaceOnUse\"><path d=\"M30 0H0V30\" fill=\"none\" stroke=\"currentColor\" opacity=\".11\"/></pattern></defs><rect width=\"600\" height=\"340\" fill=\"url(#grid)\"/><g transform=\"translate(300 160)\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M-180 20 0-83 180 20 0 124Z\" fill=\"currentColor\" fill-opacity=\".06\"/><path d=\"M-180 20v38L0 162l180-104V20M0 124v38\"/><path d=\"M-110 12 0-51 110 12 0 75Z\" fill=\"currentColor\" fill-opacity=\".12\"/><path d=\"M-110 12v23L0 99l110-64V12M0 75v24\"/><ellipse cy=\"12\" rx=\"61\" ry=\"35\" stroke-width=\"5\"/><ellipse cy=\"12\" rx=\"34\" ry=\"20\"/><path d=\"M-20-130H20V-43L0-22l-20-21Z\" fill=\"currentColor\" fill-opacity=\".12\"/><path d=\"M0-22V12\" stroke-dasharray=\"4 6\"/><path d=\"M-143-50 110 96M-145-20 80 111\" stroke-dasharray=\"5 8\" opacity=\".4\"/></g></svg>".replaceAll('id="grid"','id="grid-'+esc(r.id)+'"').replaceAll('url(#grid)','url(#grid-'+esc(r.id)+')')}<div class="course-logo-box">${p.image?`<img loading="lazy" src="${p.image}" alt="${esc(p.label)}" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${esc(p.label)}</span>`:`<span>${esc(p.label)}</span>`}</div></div>`};
 let miniView=new Date(today.slice(0,7)+'-01T12:00:00Z');
 function mini(){let y=miniView.getUTCFullYear(),m=miniView.getUTCMonth(),n=new Date(Date.UTC(y,m+1,0)).getUTCDate(),w=new Date(Date.UTC(y,m,1)).getUTCDay();el('miniMonth').textContent=`${y}년 ${m+1}월`;let h=['일','월','화','수','목','금','토'].map(x=>`<span class="dayname">${x}</span>`).join('')+'<span></span>'.repeat(w);for(let d=1;d<=n;d++){let dt=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,active=allRows.some(r=>r.startDate===dt),inside=allRows.some(r=>r.startDate<=dt&&r.endDate>=dt);h+=`<span class="${active?'active':inside?'range':''}${dt===today?' today':''}">${d}</span>`}h+='<span aria-hidden="true"></span>'.repeat(42-w-n);el('miniCal').innerHTML=h;el('miniEvents').innerHTML=allRows.filter(r=>r.startDate<=`${y}-${String(m+1).padStart(2,'0')}-${n}`&&r.endDate>=`${y}-${String(m+1).padStart(2,'0')}-01`).slice(0,2).map(r=>`<div class="preview-line"><div class="preview-date">${Number(r.startDate.slice(5,7))}월<strong>${r.startDate.slice(8)}</strong></div><div><b>${esc(r.p.title)}</b><small>${esc(sol(r))} · ${esc(region(r))}</small></div>${badge(r)}</div>`).join('')||'<p class="mini-empty">이 달의 등록된 교육 일정이 없습니다. 교육별 최신 일정은 아래 교육 페이지에서 확인하세요.</p>'}
