@@ -154,3 +154,36 @@ small,.preview-line small{line-height:1.4}
 .apply-guide-card p{font-size:14px;color:var(--muted);line-height:1.6}
 .apply-guide-note{margin-top:18px;padding:18px 22px;background:#f3f4f6;color:var(--muted);font-size:14px;line-height:1.6;border-radius:8px}
 @media(max-width:700px){.apply-guide-grid{grid-template-columns:1fr;gap:9px}.apply-guide-card{padding:20px}.apply-guide-note{padding:15px}}
+
+/* 2026-12-01: upcoming schedule card redesign */
+#upcoming .section-head{align-items:center;flex-wrap:wrap}
+#upcoming .section-head>div:first-child{flex:1}
+.schedule-nav{display:flex;gap:6px}
+.schedule-nav[hidden]{display:none}
+.schedule-nav button{width:32px;height:32px;border:1px solid #dddfe6;border-radius:50%;background:white;color:var(--ink);font-size:22px;line-height:1;padding:0;display:grid;place-items:center}
+#upcomingCards{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 48px)/4);grid-template-columns:none;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;padding:3px 1px 10px}
+#upcomingCards>.empty{grid-column:auto;min-width:0}
+.schedule-card{min-width:0;border:1px solid #e0e1e6;border-radius:11px;overflow:hidden;background:#fff;cursor:pointer;scroll-snap-align:start;display:flex;flex-direction:column}
+.schedule-card:hover{border-color:#a7a7bc}
+.schedule-card:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.schedule-thumb{position:relative;aspect-ratio:3/2;overflow:hidden;background:#f1f2f4;border-radius:10px}
+.schedule-thumb .course-image{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0;background:#f0f1f3;color:#87909d}
+.schedule-thumb .course-logo-box{display:none}
+.schedule-thumb .event-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.schedule-thumb img[hidden],.schedule-logo span[hidden]{display:none}
+.schedule-flags{position:absolute;right:8px;top:8px;display:flex;gap:4px;z-index:2;flex-wrap:wrap;justify-content:flex-end}
+.schedule-flags span{font-size:11px;font-weight:700;line-height:1.4;padding:4px 7px;border-radius:4px;background:#fff;color:#222;box-shadow:0 1px 5px #0001}
+.schedule-flags .flag-open{background:#0000cc;color:#fff}
+.schedule-flags .flag-upcoming{background:#e9eaef;color:#444}
+.schedule-flags .flag-closed{background:#424650;color:#fff}
+.schedule-logo{position:absolute;right:8px;bottom:8px;height:27px;width:76px;background:#ffffffed;border-radius:4px;padding:5px 7px;display:grid;place-items:center;z-index:2}
+.schedule-logo img{width:100%;height:100%;min-height:0;object-fit:contain}
+.schedule-logo span{font-size:10px;font-weight:800;color:#222}
+.schedule-body{padding:17px 15px 19px;display:flex;flex-direction:column;align-items:flex-start;flex:1;gap:7px}
+.schedule-body h3{font-size:17px;line-height:1.45;word-break:keep-all;min-height:2.9em;color:#17191e}
+.schedule-date{font-size:12px;line-height:1.6;color:#777c87;letter-spacing:-.035em;overflow-wrap:anywhere}
+.schedule-fee{margin-top:12px;background:#eff0f2;color:#444852;border-radius:4px;padding:5px 8px;font-size:13px;font-weight:650;line-height:1.4}
+.schedule-city{display:flex;align-items:center;gap:4px;font-size:13px;line-height:1.5;color:#777c87}
+.listrow .d{white-space:normal;overflow-wrap:normal;font-size:16px;line-height:1.5}
+@media(max-width:1000px){#upcomingCards{grid-auto-columns:calc((100% - 32px)/3)}}
+@media(max-width:700px){#upcomingCards{grid-auto-columns:min(78%,290px);gap:12px}.schedule-body h3{font-size:16px}.schedule-body{padding:14px}.listrow .d{font-size:14px}}
